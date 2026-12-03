@@ -600,11 +600,12 @@ def test_install_id_loser_rereads_the_winner(tmp_path: Path, monkeypatch: pytest
 
 
 # --------------------------------------------------------------------------- frontmatter (2026-10-08)
+# a synthetic lesson file (invented for this test; it describes no real project)
 _FM = (
-    '---\ntitle: "INFRA · Start API containers only through the swap script"\ndate: 2026-08-09T13:00:00\n'
-    "tags: [infra, traefik@3, active]\nsource_path: deploy/zero-downtime-swap.sh\n---\n"
+    '---\ntitle: "DOCS · Write the changelog entry in the same change"\ndate: 2026-08-09T13:00:00\n'
+    "tags: [docs, example@1, active]\nsource_path: docs/example/changelog-rule.md\n---\n"
 )
-_BODY = "## Mistake\nThe serving container lacked the healthcheck label, so the swap script bootstrapped."
+_BODY = "## Mistake\nThe changelog entry came a week after the change, so nobody could say what it described."
 
 
 @pytest.mark.parametrize(
@@ -659,10 +660,10 @@ def test_a_hit_preview_starts_after_the_frontmatter(meter: Meter) -> None:
     text = _FM + _BODY + " " + FILLER
     f = Fused(1, 1, 1, 0.5)
     f.row = _row(1, 1, text)
-    terms = ["swap", "script"]
+    terms = ["changelog", "entry"]
     assert "source_path" in query_preview(meter, text, terms, PREVIEW_TOK)  # the shape the test drive saw
     hit = render_hit(meter, f, PREVIEW_TOK, terms)
-    assert "swap script" in hit["preview"], hit["preview"]
+    assert "changelog entry" in hit["preview"], hit["preview"]
     assert "title:" not in hit["preview"] and "source_path" not in hit["preview"], hit["preview"]
 
 
