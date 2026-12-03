@@ -46,8 +46,8 @@ reviewed by the owner. "as of" = newest `recorded_at` among the items read.
   seen and `scope=part` links look whole; decisions are bullets inside a note, so a later note that
   reverses an earlier decision without a link is not detected.
 - Fail-open, exit 0 always. Unmapped project, kill switch or bad input: nothing is printed. Mapped project
-  whose brief cannot be produced (no token, unreachable server, any exception, an empty result, the 3.2 s
-  fetch timeout, or the 8 s wall clock of the watchdog thread): the digest plus ONE line
+  whose brief cannot be produced (no token, unreachable server, any exception, an empty result, the fetch
+  timeout, or the wall clock of the watchdog thread): the digest plus ONE line
   `# Memory brief: project <slug>: unavailable this session (<why>). Use memory.query (token_budget 3000)
   for your task.` With `HLM_BRIEF_DIGEST=off` such a run prints nothing, as before the digest. The
   watchdog (`os._exit(0)`) prints that digest-only fallback itself when it has to end a hung process
@@ -121,13 +121,23 @@ content-free line to `<capture state dir>/brief.log` (`~/.local/state/hlm/captur
 `<time> <status> <ms>ms slug=<slug> cause=<cause> tokens=<brief tokens> chars=<context chars> digest=<0|1>
 sections=Digest,Now,...`.
 
-Failures (2026-10-09): one deadline (`FETCH_S`) covers the whole fetch. The status says why a brief is missing:
-`timeout` (the cause names the stage it cut: session, queries or details), `error:auth`, `error:network` or
-`error:server`, and the injected line says it in words ("timed out after 6.5 s; memory.query still works",
-"server unreachable", "server error E_X"). When the deadline hits after the card and the three queries came
-back, the hook injects a partial brief: the card and the items verified in time, plus a note that the time
-limit cut it. A fast retryable network or server error is retried once while at least `RETRY_MIN_S` (3 s)
-remain; auth errors and timeouts are not retried.
+Failures (2026-10-09): one deadline (`FETCH_S`, default 6.5 s) covers the whole fetch. The status says why a
+brief is missing: `timeout` (the cause names the stage it cut: session, queries or details), `error:auth`,
+`error:network` or `error:server`, and the injected line says it in words ("timed out after 6.5 s;
+memory.query still works", "server unreachable", "server error E_X"). When the deadline hits after the card
+and the three queries came back, the hook injects a partial brief: the card and the items verified in time,
+plus a note that the time limit cut it. A fast retryable network or server error is retried once while at
+least `RETRY_MIN_S` (3 s) remain; auth errors and timeouts are not retried.
+
+Timing overrides:
+- `HLM_BRIEF_FETCH_S`: fetch deadline in seconds (`1.0` to `55.0`; unset, empty, non-numeric or out-of-range
+  values fall back to `FETCH_S = 6.5`). Every fetch path honours it (the outer deadline, the MCP client
+  timeout, and the partial/timeout messages).
+- `HLM_BRIEF_WALL_S`: hard wall clock for the watchdog thread (`0 < v <= 60`; default `WALL_S = 8.0`). When
+  `HLM_BRIEF_WALL_S` is not set explicitly, a longer `HLM_BRIEF_FETCH_S` raises the wall clock to keep the
+  same 1.5 s headroom (`max(8.0, fetch + 1.5)`, staying within 60 s). When `HLM_BRIEF_WALL_S` is set
+  explicitly, it stays the hard limit and caps the fetch to `deadline - ASSEMBLY_RESERVE_S` (skipping the
+  fetch if less than `MIN_FETCH_S` remains). With neither variable set, the 6.5 s / 8.0 s defaults apply.
 
 Resilience (D-267, 2026-10-27). Field cause: macOS purges tiktoken's temp cache (`$TMPDIR/data-gym-cache`);
 the hook then downloaded the 3.6 MB vocabulary while assembling the brief, outside the fetch deadline, and the
@@ -227,7 +237,9 @@ HLMemo repo path, the server URL, this machine's device name):
 - **Output:** `{"injectSteps":[{"systemMessage":{"systemMessage":"<digest>\n\n<brief>"}}]}`; nothing on
   stdout means nothing to inject (unmapped folder, kill switch, digest off with no brief).
 - **Size:** agy documents no limit for a system message; the hook keeps Claude Code's 9,500-character cap.
-- **Time:** agy's timeout defaults to 30 s; the hook still ends itself at its own 8 s wall clock.
+- **Time:** agy's timeout defaults to 30 s; by default the hook still uses its 6.5 s fetch / 8 s wall
+  clock. Set `HLM_BRIEF_FETCH_S` in the `command` (for example `HLM_BRIEF_FETCH_S=20`, which moves the
+  watchdog wall clock to 21.5 s) to use more of agy's 30 s budget on slow networks.
 - `brief.log` lines end in `agent=claude` or `agent=agy`.
 
 ## Reviewed items only by default (D-206)

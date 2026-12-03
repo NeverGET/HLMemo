@@ -15,10 +15,15 @@ KILL_ENV = "HLM_BRIEF"  # "off" / "0" / "false" / "no" disables the whole hook (
 DIGEST_ENV = "HLM_BRIEF_DIGEST"  # the same values suppress only the "HLMemo mode" protocol digest
 DRYRUN_ENV = "HLM_BRIEF_DRYRUN"  # a directory: write the would-be brief there and inject nothing
 WALL_ENV = "HLM_BRIEF_WALL_S"  # test/ops override of the hard wall clock
+FETCH_ENV = "HLM_BRIEF_FETCH_S"  # override of the fetch deadline (clients with a longer hook timeout)
 
 # 2026-10-06 (D-252): 3.2 s was at the edge of measured fetch times (2.3-3.2 s; slower under librarian load)
 WALL_S = 8.0  # hard budget for the whole hook process (the registered hook timeout is 10)
+WALL_MAX_S = 60.0
 FETCH_S = 6.5  # ONE deadline for the whole fetch (session open, every read, close); then assembly + output
+FETCH_MIN_S = 1.0  # lower bound for HLM_BRIEF_FETCH_S (above hook.MIN_FETCH_S = 0.5)
+FETCH_MAX_S = 55.0  # upper bound for HLM_BRIEF_FETCH_S (with headroom, wall stays within WALL_MAX_S)
+WALL_HEADROOM_S = WALL_S - FETCH_S  # 1.5 s kept after the fetch for startup, assembly and output
 RETRY_MIN_S = 3.0  # a fast retryable failure is retried once, only while this much of FETCH_S is left
 BRIEF_TOKENS = 1500
 SOURCES = ("startup", "clear", "compact")
@@ -37,12 +42,29 @@ def digest_off(env: Mapping[str, str] | None = None) -> bool:
     return _off(env, DIGEST_ENV)
 
 
-def wall_seconds() -> float:
+def fetch_seconds(env: Mapping[str, str] | None = None) -> float:
+    raw = (env if env is not None else os.environ).get(FETCH_ENV, "")
     try:
-        v = float(os.environ.get(WALL_ENV, ""))
-    except ValueError:
-        return WALL_S
-    return v if 0 < v <= 60 else WALL_S
+        v = float(raw)
+    except (ValueError, TypeError):
+        return FETCH_S
+    return v if FETCH_MIN_S <= v <= FETCH_MAX_S else FETCH_S
+
+
+def explicit_wall_seconds(env: Mapping[str, str] | None = None) -> float | None:
+    raw = (env if env is not None else os.environ).get(WALL_ENV, "")
+    try:
+        v = float(raw)
+    except (ValueError, TypeError):
+        return None
+    return v if 0 < v <= WALL_MAX_S else None
+
+
+def wall_seconds(env: Mapping[str, str] | None = None) -> float:
+    explicit = explicit_wall_seconds(env)
+    if explicit is not None:
+        return explicit
+    return max(WALL_S, fetch_seconds(env) + WALL_HEADROOM_S)
 
 
 @dataclass(frozen=True)

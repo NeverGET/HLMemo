@@ -12,9 +12,10 @@ prints ``{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalCon
    (timeout, error, nothing to show), ONE line saying the brief is unavailable and why. With the digest
    off a missing brief prints nothing, as before.
 
-The memory calls run under ONE deadline (``FETCH_S``: session open, every read, close). When it hits
-after the card and the queries came back, the brief shows what was verified in time plus a one-line
-note. A fast retryable network/server failure is retried once while ``RETRY_MIN_S`` remain.
+The memory calls run under ONE deadline (``FETCH_S``, overridable via ``HLM_BRIEF_FETCH_S``: session open,
+every read, close). When it hits after the card and the queries came back, the brief shows what was verified
+in time plus a one-line note. A fast retryable network/server failure is retried once while ``RETRY_MIN_S``
+remain.
 
 Global install (``~/.claude/settings.json``): until the cwd is known to be mapped the hook imports only
 stdlib-light modules, opens no socket and prints nothing. ``-P`` keeps the session cwd off ``sys.path``,
@@ -168,7 +169,7 @@ def _why(status: str, cause: str = "", seconds: float | None = None) -> str:
     if status == "timeout" and cause == "start":
         return "the hook started too slowly to read memory in time; memory.query still works"
     if status == "timeout":
-        secs = seconds if seconds is not None else BC.FETCH_S
+        secs = seconds if seconds is not None else BC.fetch_seconds()
         return f"timed out after {secs:g} s; memory.query still works"
     if status == "error:auth" and cause == "E_DEVICE_PENDING":
         return "this device is not approved yet"
@@ -233,7 +234,7 @@ async def default_fetcher(slug: str, cfg: BC.BriefConfig, partial: Any = None) -
     ``partial`` (a ``Snapshot``) is filled as the reads come back, for a deadline that cuts them."""
     from hlmemo.brief import fetch as F
 
-    cm = F.open_call_factory(cfg.capture, timeout_s=BC.FETCH_S)
+    cm = F.open_call_factory(cfg.capture, timeout_s=BC.fetch_seconds())
     if cm is None:  # no device token: the relay fallback runs an LLM, which this hook never does
         return None
     async with cm as call:
@@ -244,16 +245,16 @@ async def fetch_snapshot(
     slug: str, cfg: BC.BriefConfig, fetcher: Fetcher | None, fetch_s: float | None = None
 ) -> tuple[str, str, Any]:
     """``(status, cause, Snapshot | None)``, status = ok | empty | timeout | error:... (``failure``),
-    under ONE deadline ``fetch_s`` (default ``BC.FETCH_S``) from now. A retryable network/server failure is
-    retried once while ``BC.RETRY_MIN_S`` remain. When the deadline cuts the default fetcher after the card
-    and the queries, the snapshot of what was verified by then comes back with status ``timeout`` (cause:
-    the stage)."""
+    under ONE deadline ``fetch_s`` (default ``BC.fetch_seconds()``) from now. A retryable network/server
+    failure is retried once while ``BC.RETRY_MIN_S`` remain. When the deadline cuts the default fetcher after
+    the card and the queries, the snapshot of what was verified by then comes back with status ``timeout``
+    (cause: the stage)."""
     import asyncio
 
     from hlmemo.brief import fetch as F
 
     loop = asyncio.get_running_loop()
-    deadline = loop.time() + (BC.FETCH_S if fetch_s is None else fetch_s)
+    deadline = loop.time() + (BC.fetch_seconds() if fetch_s is None else fetch_s)
     partial: Any = None
     try:
         async with asyncio.timeout_at(deadline):
@@ -287,7 +288,7 @@ def build_brief(
 
         from hlmemo.brief.assemble import assemble, count_tokens
 
-        secs = BC.FETCH_S if fetch_s is None else fetch_s
+        secs = BC.fetch_seconds() if fetch_s is None else fetch_s
         status, cause, snap = asyncio.run(fetch_snapshot(slug, cfg, fetcher, secs))
         if snap is None:
             return status, cause, None
@@ -437,8 +438,13 @@ def handle(
         dry = e.get(BC.DRYRUN_ENV, "").strip()
         use_cache = not BC._off(e, CACHE_ENV)
         room = CONTEXT_CHARS - (len(head) + 2 if head else 0)
+        if deadline is None:
+            explicit_wall = BC.explicit_wall_seconds(e)
+            if explicit_wall is not None:
+                deadline = t0 + explicit_wall
+        configured_fetch = BC.fetch_seconds(e)
         if arm is not None and not dry:
-            wall = None if deadline is None else round(max(deadline - t0, 0.0), 1)
+            wall = round(max(deadline - t0, 0.0), 1) if deadline is not None else configured_fetch
             if (
                 head
             ):  # armed first: a stalled cache read must not leave the watchdog with nothing (review 125)
@@ -446,14 +452,14 @@ def handle(
             fallback = cached_brief(slug, "timeout", "", room, now, wall) if use_cache else None
             if fallback:
                 arm(hook_output(compose(head, fallback), agent))
-        fetch_s = None
+        fetch_s = configured_fetch
         left = None if deadline is None else deadline - ASSEMBLY_RESERVE_S - time.monotonic()
         if left is not None and left < MIN_FETCH_S:  # the start used the time: no session at all
             status, cause, brief = "timeout", "start", None
         else:
-            fetch_s = None if left is None else min(BC.FETCH_S, left)
+            fetch_s = configured_fetch if left is None else min(configured_fetch, left)
             status, cause, brief = build_brief(slug, cfg, fetcher, room, fetch_s)
-        secs = round(BC.FETCH_S if fetch_s is None else fetch_s, 1)
+        secs = round(fetch_s, 1)
         cached = None
         if brief is None and use_cache and cache_allowed(status, cause):
             cached = cached_brief(slug, status, cause, room, now, secs)
