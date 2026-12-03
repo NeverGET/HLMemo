@@ -43,6 +43,7 @@ injected, in both.
 
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 import re
@@ -76,6 +77,9 @@ PARTIAL_NOTE = "(cut short by the {s:g} s time limit: items not verified in time
 #: seconds kept free after the fetch for assembly and output, inside the watchdog's wall clock
 ASSEMBLY_RESERVE_S = 1.0
 MIN_FETCH_S = 0.5  # with less left, the fetch is not started
+#: the deadline ``fetch_snapshot`` runs under, for the default fetcher's transport timeout. A context
+#: variable, so a replaced ``default_fetcher`` keeps its three-argument shape (review of 2026-12-03).
+_FETCH_LIMIT: contextvars.ContextVar[float | None] = contextvars.ContextVar("brief_fetch_limit", default=None)
 CACHE_ENV = "HLM_BRIEF_CACHE"  # "off" disables saving and showing the last good brief
 CACHE_DIR = "briefs"
 CACHE_MAX_DAYS = 14
@@ -234,7 +238,8 @@ async def default_fetcher(slug: str, cfg: BC.BriefConfig, partial: Any = None) -
     ``partial`` (a ``Snapshot``) is filled as the reads come back, for a deadline that cuts them."""
     from hlmemo.brief import fetch as F
 
-    cm = F.open_call_factory(cfg.capture, timeout_s=BC.fetch_seconds())
+    limit = _FETCH_LIMIT.get()
+    cm = F.open_call_factory(cfg.capture, timeout_s=BC.fetch_seconds() if limit is None else limit)
     if cm is None:  # no device token: the relay fallback runs an LLM, which this hook never does
         return None
     async with cm as call:
@@ -254,7 +259,9 @@ async def fetch_snapshot(
     from hlmemo.brief import fetch as F
 
     loop = asyncio.get_running_loop()
-    deadline = loop.time() + (BC.fetch_seconds() if fetch_s is None else fetch_s)
+    limit = BC.fetch_seconds() if fetch_s is None else fetch_s
+    deadline = loop.time() + limit
+    token = _FETCH_LIMIT.set(limit)
     partial: Any = None
     try:
         async with asyncio.timeout_at(deadline):
@@ -274,6 +281,8 @@ async def fetch_snapshot(
     except TimeoutError:
         stage = partial.stage if partial is not None else ""
         return "timeout", stage, F.settle(partial, cut=True) if stage == "details" else None
+    finally:
+        _FETCH_LIMIT.reset(token)
 
 
 def build_brief(

@@ -6,9 +6,8 @@
   the same 1.5 s headroom (``BC.WALL_HEADROOM_S``); shorter fetch overrides keep ``BC.WALL_S`` (8.0 s).
 * When ``HLM_BRIEF_WALL_S`` is set explicitly (``0 < v <= 60``), it stays the hard limit and caps the fetch
   so it fits inside ``deadline - ASSEMBLY_RESERVE_S`` (skipping the fetch if less than ``MIN_FETCH_S``).
-* Every place that uses the fetch deadline honours the override: ``handle`` takes it from its ``env`` and
-  passes it down; ``build_brief``, ``fetch_snapshot``, ``default_fetcher`` -> ``open_call_factory`` and
-  ``unavailable`` fall back to the process environment when called on their own.
+* Every place that uses the fetch deadline (``handle``, ``build_brief``, ``fetch_snapshot``,
+  ``default_fetcher`` -> ``open_call_factory``, ``unavailable`` / ``PARTIAL_NOTE``) honours the override.
 """
 
 from __future__ import annotations
@@ -186,16 +185,13 @@ async def _fast_call(tool: str, args: dict[str, Any]) -> dict[str, Any]:
 def test_open_call_factory_receives_overridden_fetch_timeout(
     tmp_path: Path, cfg_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The transport timeout of the default fetcher comes from the process environment."""
     seen: list[float] = []
     _patch_open(monkeypatch, seen, _fast_call)
 
-    monkeypatch.setenv(BC.FETCH_ENV, "20")
     o = H.handle(payload(tmp_path), env={BC.FETCH_ENV: "20"}, config_path=cfg_file)
     assert o.status == "injected" and seen == [20.0]
 
     seen.clear()
-    monkeypatch.delenv(BC.FETCH_ENV)
     o = H.handle(payload(tmp_path), env={}, config_path=cfg_file)
     assert o.status == "injected" and seen == [BC.FETCH_S]
 
@@ -222,7 +218,7 @@ def test_handle_honours_fetch_override_for_timeout_and_partial_note(
     o = H.handle(payload(tmp_path), env={BC.FETCH_ENV: "1.0"}, config_path=cfg_file)
     elapsed = time.monotonic() - t
     assert (o.status, o.cause) == ("timeout", "details")
-    assert len(seen) == 1  # one session; the deadline that cut it is handle()'s, from its env
+    assert seen == [1.0]
     assert 0.8 <= elapsed < 3.0
     assert ctx(o).endswith("\n" + H.PARTIAL_NOTE.format(s=1.0))
 
@@ -260,11 +256,11 @@ def test_direct_helpers_honour_env_fetch_override(
 
 
 # --------------------------------------------------------------------------- explicit wall wins over fetch
-def test_explicit_wall_caps_longer_fetch_in_handle(
+def test_explicit_wall_caps_longer_fetch_in_handle_and_open_call_factory(
     tmp_path: Path, cfg_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """When HLM_BRIEF_WALL_S is set explicitly below HLM_BRIEF_FETCH_S, it stays the hard limit
-    and the fetch deadline is cut to fit inside the wall."""
+    and caps the fetch (including open_call_factory's timeout_s) to fit inside the wall."""
     seen: list[float] = []
 
     async def hang(tool: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -280,7 +276,8 @@ def test_explicit_wall_caps_longer_fetch_in_handle(
     )
     elapsed = time.monotonic() - t
     assert (o.status, o.cause) == ("timeout", "queries")
-    assert len(seen) == 1 and 0.5 <= elapsed < 2.0  # cut at wall - ASSEMBLY_RESERVE_S, not at 20 s
+    assert len(seen) == 1 and 0.5 <= seen[0] <= 1.05
+    assert elapsed < 2.0
 
 
 def test_explicit_wall_too_small_for_fetch_skips_session_even_with_long_fetch_override(
@@ -304,22 +301,14 @@ def test_explicit_wall_too_small_for_fetch_skips_session_even_with_long_fetch_ov
 def test_explicit_wall_larger_than_fetch_keeps_fetch_deadline(
     tmp_path: Path, cfg_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    captured: list[float | None] = []
-    real_build = H.build_brief
-
-    def spy(slug: str, cfg: Any, fetcher: Any, room: int, fetch_s: float | None = None) -> Any:
-        captured.append(fetch_s)
-        return real_build(slug, cfg, fetcher, room, fetch_s)
-
     seen: list[float] = []
     _patch_open(monkeypatch, seen, _fast_call)
-    monkeypatch.setattr(H, "build_brief", spy)
     o = H.handle(
         payload(tmp_path),
         env={BC.FETCH_ENV: "12", BC.WALL_ENV: "25"},
         config_path=cfg_file,
     )
-    assert o.status == "injected" and captured == [12.0]
+    assert o.status == "injected" and seen == [12.0]
 
 
 def test_main_wires_following_wall_clock_and_fetch_override(
