@@ -50,8 +50,13 @@ Updated 2026-09-23. Source of each item in parentheses.
   1.3 to 1.6 s in 24 of them (ok 6, p50 0.9 s). So about 30 % of checks end retrieval-only, the same in each of the last
   five weeks. Cause: the `latency` policy gives the primary at most 55 % of what is left of the 4 s cap
   (`provider.py` `LATENCY_PRIMARY_SHARE`), which is below its own p90 once the pre-call work is paid, and leaves the fallback
-  about 1.3 s. Candidates, to be measured on the server with the real prompt and no cap before any change: a longer cap
-  (a risk check is not a hot path), the fast profile first, or starting the fallback in parallel after a delay.
+  about 1.3 s. The evidence for the fix is already on file: in the judge's live gate (G-LIVE-C, 2026-09-24,
+  `eval/live/2026-09-24-risk-fallback/`) each profile ALONE under the same cap judged 76 of 80 (p50 1.7 s, p95 3.6 s)
+  and 232 of 240 (p50 1.5 s, p95 3.2 s). So one profile with the whole cap judges about 95 %, the split chain about
+  70 %: the fallback, meant for outages, costs the common case a quarter of its answers.
+  Proposal (next change, with its review and G-LIVE-C as the gate): for the risk judge the primary keeps the whole
+  remaining deadline and the fallback runs only when the primary fails early (error, breaker open), not when it is
+  slow. To measure in the same run: a 6 s cap, and a fallback started in parallel after about 1.8 s (estimated 98 %).
 - IPv6 through docker userland proxy: all IPv6 clients share one limiter key; withhold AAAA or enable IPv6 on the compose network (consults/26, RUNBOOK).
   **RESOLVED 2026-10-03 (D-242):** the dual-stack `edge` network for Caddy is live; IPv6 clients keep their own address.
 - Caddy keeps the client socket open until the next body write after the API's 408 (API budget is freed on time) (closing/recheck 4a).
