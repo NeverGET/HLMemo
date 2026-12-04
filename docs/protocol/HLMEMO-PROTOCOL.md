@@ -299,8 +299,8 @@ grants the importing device `write` and takes the pre-import dump, after the own
 2. **Curate** under a written curation spec (PLAYBOOK §6, `templates/CURATION-SPEC.md`): facts hold only the present,
    history goes into dated episodes and decision rows; dates from explicit text, else a marked estimate (D-215);
    the Full tier adds packages, curator ≠ checker, and a consolidation pass.
-3. **Secret gate** (PLAYBOOK §10): `gitleaks` 0, the importer dry run `skipped 0`, and a manual grep. Continue only
-   when all three pass.
+3. **Secret gate** (PLAYBOOK §10): `gitleaks` 0, the importer dry run `skipped 0`, and `tools/migrate/scan.py`
+   (it replaced the hand-written grep). Continue only when all three pass.
 4. **Local rehearsal** (§11) and `REVIEW.md` (§14). **Seal** the final set and the truth set (§12, §13); the Full tier
    adds a consult of at most two rounds.
 5. **[owner] OK on `REVIEW.md`.** Without it, stop. An auto-mode refusal of a prod write is correct and is not routed

@@ -515,7 +515,7 @@ Typer CLI, package `hlmemo.cli`. Commands:
 | `hlm device list` / `whoami` | admin/trusted listing; own device record |
 | `hlm device approve <name\|id> --class C [--notes "..."] [--grant slug:role ...]` | approval from a trusted device (§2) |
 | `hlm device revoke <name\|id>` / `hlm device grant <name\|id> <slug> <role>` / `ungrant` | grant matrix maintenance |
-| `hlm project create <slug> [--name]` / `list` | `/admin/projects` (admin device) |
+| `hlm project create <slug> [--name]` / `list` | the client tool `hlm.project_create` for a member of the slug's account (D-274) or of the owner account (D-279); `/admin/projects` (admin device) with `--admin`. Current reference: docs/USAGE.md |
 | `hlm mcp add claude\|codex\|agy` | registers the MCP server with the device token. `claude`: `claude mcp add --transport http hlm <URL>/mcp --header "Authorization: Bearer <token>"` (2.1.278, `-H/--header` verified). `codex`: `codex mcp add hlm --url <URL>/mcp --bearer-token-env-var HLM_DEVICE_TOKEN` (0.155.1; the flag names an env var, `hlm` exports it in the launching shell). `agy`: agy 1.1.4 has **no** `mcp` subcommand — `hlm` merges `{"mcpServers":{"hlm":{"serverUrl":"<URL>/mcp","headers":{"Authorization":"Bearer <token>"}}}}` into `~/.gemini/config/mcp_config.json` (existing entries preserved) |
 | `hlm query "<q>" [--budget 3000]` | direct `memory.query`, prints compact JSON |
 | `hlm close --notes ... [--decision ...] [--lesson "title::body"] [--card FILE]` | `memory.call_the_day` |
