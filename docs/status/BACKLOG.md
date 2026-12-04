@@ -1,6 +1,35 @@
 # Backlog (Phase 1+) — items deliberately NOT blocking the first deploy (D-041)
 Updated 2026-09-23. Source of each item in parentheses.
 
+## Library session of 2026-12-04 (D-290): what the pass showed
+- **Expiry hides questions.** `QUESTION_TTL` is 30 days (`librarian/actor.py:50`); 461 questions expired undecided, real
+  findings among them (7 were corrected on 2026-12-04). A question should not be able to leave unread: no expiry before a
+  verdict, or expiry into a state the operator still sees, and a count of "expiring soon" in the operator's brief.
+- **The brief tells every chat there is nothing to do.** `brief/assemble.py:140` prints "await the operator's review
+  (memory.answer; nothing to do here)" in the operator's own project too. There the line should say that the queue is to
+  be cleared now, with the count per project.
+- **A stale title cannot be corrected.** `revise` replaces a span of the body; the title keeps its claim. Four items whose
+  bodies were corrected on 2026-11-20 were flagged again for the title alone. Needed: an update that may replace a title
+  span, or an operator title revision.
+- **A finished to-do is fulfilled, not false.** "Next job: X" is not contradicted by "X is done", so supersession does not
+  fit (the refuter refused one such link). Ten open pairs had a to-do or waiting note as the older item and nine were
+  real. This is the stored open/done state that L3 of D-281 needs; until it exists these notes stay misleading.
+- **Lesson-to-lesson contradiction proposals are noise** (1 real of 17 open ones). Either stop raising them or give
+  lesson pairs their own question in the relate prompt; measure by replay before changing.
+- **The next class to measure.** Since relate/v4, question-tier proposals whose older item is a fact were real with the
+  exact quote in 12 of 12 cases, 8 of them "a later episode makes part of a current fact outdated". C1 does not see them
+  (question tier: medium confidence, or kinds differ). Measure a class C2 on these labels plus the next weeks' questions,
+  with the bar and the count agreed first, as for C1 (PROMOTION-C1.md).
+- **`hlm links backfill` ergonomics.** It refuses a pair whose two items live in different projects (right for safety,
+  but then only a writer correction is left), its `--proposals` must be a file inside the container, and `--revert` ends
+  every backfill link of the project, not one apply's.
+- **The pass as a tool.** Export, triage by code (already settled, already verified, test project), verifier inputs with
+  full texts, the span check, the refuter round and the link file were scripts written for the day (private folder).
+  Move the generic ones under `tools/library/` so a pass is one command plus the readers. D-291 makes this pass a
+  weekly scheduled job; the schedule needs its threat model and review before the first unattended run.
+- **Maintenance restart done 2026-12-04** (47 days up, pending kernel and libc; back in under a minute, gates pass).
+  Unattended upgrades never reboot, so a pending restart needs a look about once a month (`/var/run/reboot-required`).
+
 ## Security / availability (authenticated or low impact)
 - **Redactor: JSON-style and quoted multi-word secret assignments (2026-10-07, review 116, D-257).** `librarian/redact.py` stops an assignment value at whitespace and does not read JSON-style keys, so `"password": "…"` and a quoted multi-word passphrase pass unredacted into LLM prompts and into risk_check's redacted titles. Extend the assignment rule to quoted values (single, double, JSON) up to the closing quote, with tests for false positives on prose.
 - A revoked device's in-flight upload keeps its body budget until the body deadline (≤ 8222 s); abort in-flight reads on revoke (consults/28).

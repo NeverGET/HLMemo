@@ -1,9 +1,33 @@
 # STATUS — HLMemo (read this first when resuming)
-Updated: 2026-11-14. The project is ACTIVE: real project chats use it (test drives), and the operator turns their
-notes into fixes. The model is hybrid (D-246): project chats write under the protocol, the operator curates, the
-librarian is an observer.
+Updated: 2026-12-04. The project is ACTIVE: about ten of Cemal's projects and three of a guest's use it daily from two
+machines (Claude Code, Codex, agy). The model is hybrid (D-246): project chats write under the protocol, the operator
+curates, the librarian observes and applies one class (C1, D-286).
 
-## Where we are (2026-11-14)
+## Where we are (2026-12-04)
+- **Production** runs ae27a32 (D-287, D-288) on the one VM, restarted for pending updates on 2026-12-04 (gates pass).
+  Since the 11-14 status: relate/v4 is the live relation review (D-285); the librarian applies class C1 by itself in four
+  granted projects (D-286); MCP wire names use underscores and agy is a client with brief and capture (D-287, D-288);
+  agy (Gemini) reads one-way-door reviews as a third reader (D-289); questions for Cemal go through a local desk (D-284).
+- **The librarian, measured on 2026-12-03/04.** C1 applied no link in its first week: every proposal ended at the
+  question tier. Nobody answered questions between library sessions: 461 had expired undecided, 80 were open. Cemal's
+  ruling (D-290): no question stays undecided. The pass of 2026-12-04 classified all 541, corrected 25 real findings
+  (19 reviewed part links, applied only where verifier, operator and refuter agreed) and withdrew 61 open questions;
+  19 wait for a ruling on a guest's projects.
+- **Order agreed on 2026-12-04** (Cemal: "önerdiğin sıra"):
+  0. housekeeping: this status, the doc sync, the writer's price entry (valid until 2026-12-31); the weekly
+     operator pass of D-291 (scripts under `tools/library/`, then the reviewed schedule);
+  1. make the two existing reminder channels dependable: the risk judge (both models timed out in about 31 % of checks
+     in 30 days) and the brief's deadline (a brief arrived cut short);
+  2. the brief shows this place's and this project's open notes by itself (D-281 step 1);
+  3. a second class for the librarian, measured first (BACKLOG, "Library session of 2026-12-04");
+  4. the seeded-intention measurement for to-dos and topic-cued reminders, with a numeric bar agreed first;
+  then lessons: a real proposal queue that the librarian prepares and Cemal decides, before any autonomy (D-222 holds).
+- **Reminder layers (D-281, research 08):** standing rules and lessons are built; place-bound notes exist as data but
+  are shown only on request; must-remember, to-dos and topic-cued reminders are not built.
+- **Resume** from this section, the newest `D-` entries (D-284..D-291), BACKLOG ("Library session of 2026-12-04",
+  "Vision: one session for every project") and the private resume notes.
+
+## Status of 2026-11-14 (kept as written)
 - **Production** runs 8766f3a (D-280): accounts with guest isolation (D-274, D-275), encrypted daily backups
   (D-276), the measured relation review with the old pipeline as its shadow (D-277), a second device of the
   owner and the owner account (D-278, D-279), and a background share of the spend caps (D-280).
