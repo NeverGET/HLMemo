@@ -1,5 +1,5 @@
 # STATUS — HLMemo (read this first when resuming)
-Updated: 2026-12-04. The project is ACTIVE: about ten of Cemal's projects and three of a guest's use it daily from two
+Updated: 2026-12-04. The project is ACTIVE: about ten of Cemal's projects and three of a second account use it daily from two
 machines (Claude Code, Codex, agy). The model is hybrid (D-246): project chats write under the protocol, the operator
 curates, the librarian observes and applies one class (C1, D-286).
 
@@ -12,7 +12,10 @@ curates, the librarian observes and applies one class (C1, D-286).
   question tier. Nobody answered questions between library sessions: 461 had expired undecided, 80 were open. Cemal's
   ruling (D-290): no question stays undecided. The pass of 2026-12-04 classified all 541, corrected 25 real findings
   (19 reviewed part links, applied only where verifier, operator and refuter agreed) and withdrew 61 open questions;
-  19 wait for a ruling on a guest's projects.
+  the 19 questions in the second account's projects were answered the same evening. The operator had read them
+  before checking D-275; Cemal ruled that the corrections stay and that this account is permanent, not a guest
+  (D-292): the attended pass serves it as its own isolation group, the scheduled pass does not read it.
+  The doc sync then raised 28 questions; the first pass run with `tools/library` answered them the same night.
 - **Order agreed on 2026-12-04** (Cemal: "önerdiğin sıra"):
   0. housekeeping: this status, the doc sync, the writer's price entry (valid until 2026-12-31); the weekly
      operator pass of D-291 (scripts under `tools/library/`, then the reviewed schedule);
@@ -24,7 +27,7 @@ curates, the librarian observes and applies one class (C1, D-286).
   then lessons: a real proposal queue that the librarian prepares and Cemal decides, before any autonomy (D-222 holds).
 - **Reminder layers (D-281, research 08):** standing rules and lessons are built; place-bound notes exist as data but
   are shown only on request; must-remember, to-dos and topic-cued reminders are not built.
-- **Resume** from this section, the newest `D-` entries (D-284..D-291), BACKLOG ("Library session of 2026-12-04",
+- **Resume** from this section, the newest `D-` entries (D-284..D-292), BACKLOG ("Library session of 2026-12-04",
   "Vision: one session for every project") and the private resume notes.
 
 ## Status of 2026-11-14 (kept as written)

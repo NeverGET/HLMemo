@@ -45,6 +45,13 @@ Updated 2026-09-23. Source of each item in parentheses.
   making the fast profile the judge's primary.
   Probe 2026-10-03 (3 real `memory.risk_check` calls, prod routing confirmed): 2 judged ok and precise (the test-DSN warning
   cited the right 2 lessons), 1 timed out → retrieval-only. Intermittent, about 1 in 3, consistent with luna latency near the cap.
+  Measured 2026-12-04 on production's `llm_calls`, 30 days (step 1 of the agreed order, STATUS): 80 primary attempts, 46 ok
+  (p50 1.6 s, p90 2.1 s, max 2.9 s), 31 timed out when cut at 2.1 to 2.9 s; the fallback then ran 30 times and was cut at
+  1.3 to 1.6 s in 24 of them (ok 6, p50 0.9 s). So about 30 % of checks end retrieval-only, the same in each of the last
+  five weeks. Cause: the `latency` policy gives the primary at most 55 % of what is left of the 4 s cap
+  (`provider.py` `LATENCY_PRIMARY_SHARE`), which is below its own p90 once the pre-call work is paid, and leaves the fallback
+  about 1.3 s. Candidates, to be measured on the server with the real prompt and no cap before any change: a longer cap
+  (a risk check is not a hot path), the fast profile first, or starting the fallback in parallel after a delay.
 - IPv6 through docker userland proxy: all IPv6 clients share one limiter key; withhold AAAA or enable IPv6 on the compose network (consults/26, RUNBOOK).
   **RESOLVED 2026-10-03 (D-242):** the dual-stack `edge` network for Caddy is live; IPv6 clients keep their own address.
 - Caddy keeps the client socket open until the next body write after the API's 408 (API budget is freed on time) (closing/recheck 4a).
@@ -255,7 +262,8 @@ to raise it. At the work machine a product that lives on the home machine cannot
 to leave a note for the place where it can be ("at home, update the framework in that product"), and for that
 note to come up by itself when a session starts there.
 
-**Order (the plan since D-281, 2026-11-14; it starts after the current goal, the librarian's promotion check):**
+**Order (the plan since D-281, 2026-11-14). Since 2026-12-04 the order of work as a whole is in STATUS ("Order agreed
+on 2026-12-04"): step 1 below is step 2 there, after the two existing reminder channels are made dependable:**
 1. The brief shows the open notes for this place and this project at session start. Deterministic and small;
    the notes project between the two machines already stores them.
 2. Memory knows where a project can be worked on (each machine's folder mapping, reported to the server).

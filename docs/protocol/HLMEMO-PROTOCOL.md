@@ -30,9 +30,11 @@ curates supersession links, prepares the review queue, refreshes cards, consolid
 cleans stale chains, runs the doc→memory sync and verifies migrations. It prepares one-way doors; the owner
 decides them. Only this role is elastic; a writer does not take it on.
 
-**Server librarian.** Observer only: it flags candidates for the operator and answers `memory.ask`. Its labels
-are not trusted alone: "contradiction" was right 2/277 times and "a relation exists" about 51% (D-244). Nothing
-it proposes changes a read until the operator verifies it and the owner approves.
+**Server librarian.** An observer with one exception: it flags candidates for the operator and answers
+`memory.ask`, and in projects the owner granted it applies one class of correction itself (C1, D-286: a newer fact
+replaces part of a current fact, as a pinned part `supersedes` link, reviewed weekly and revertible). Its other
+labels are not trusted alone: "contradiction" was right 2/277 times and "a relation exists" about 51% (D-244).
+Nothing else it proposes changes a read until the operator verifies it (D-290: every question gets an answer).
 
 ## 2. Writer rules
 
